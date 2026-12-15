@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>Zeynep için gül</title>
+<style>
+:root{--bg:#05060a;--fg:#f4e9ee;--muted:#9a8f9b;--rose:#ff6f93;--mono:ui-monospace,Menlo,monospace;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.4 -apple-system,system-ui,sans-serif;overflow:hidden;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+#gl{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.top{position:fixed;top:calc(14px + env(safe-area-inset-top,0px));left:max(16px,env(safe-area-inset-left,0px));right:max(16px,env(safe-area-inset-right,0px));
+  display:flex;justify-content:space-between;align-items:flex-start;gap:12px;pointer-events:none}
+.stat b{display:block;font:600 clamp(26px,6vw,40px)/1 var(--mono);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.stat span{font:12px var(--mono);color:var(--muted)}
+.stat+.stat{margin-top:10px}
+button{pointer-events:auto;font:inherit;color:var(--fg);background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);border-radius:10px;padding:10px 14px;min-height:44px;cursor:pointer}
+button:focus-visible{outline:2px solid var(--rose);outline-offset:2px}
+.cap{position:fixed;left:0;right:0;bottom:calc(46px + env(safe-area-inset-bottom,0px));text-align:center;pointer-events:none;padding:0 16px}
+#phrase{font:600 clamp(22px,5vw,38px)/1.2 -apple-system,"Helvetica Neue",Arial,sans-serif;text-shadow:0 2px 18px #000,0 0 6px #000;transition:opacity .5s;opacity:0;text-wrap:balance}
+.hint{position:fixed;left:0;right:0;bottom:calc(14px + env(safe-area-inset-bottom,0px));text-align:center;font:12px var(--mono);color:var(--muted);pointer-events:none}
+#msg{position:fixed;inset:0;display:none;align-items:center;justify-content:center;text-align:center;padding:24px;color:var(--muted)}
+html{background:#05060a}
+#err{position:fixed;left:12px;right:12px;top:50%;transform:translateY(-50%);z-index:5;text-align:center;color:#ff9db3;font:14px/1.5 -apple-system,system-ui,sans-serif;white-space:pre-wrap}
+#err.ok{display:none}
+</style>
+</head>
+<body style="background:#05060a;color:#f4e9ee">
+<canvas id="gl"></canvas>
+<div class="top">
+  <div>
+    <div class="stat"><b id="cnt">0</b><span>kez "seni seviyorum Zeynep"</span></div>
+    <div class="stat"><b id="langs">0</b><span>dilde</span></div>
+  </div>
+  <button id="replay" type="button">Yeniden aç</button>
+</div>
+<div class="cap"><div id="phrase" aria-live="off"></div></div>
+<div class="hint">Sürükle: döndür · İki parmak: yakınlaştır</div>
+<div id="msg">Bu sayfa WebGL gerektiriyor. Safari'de açıldığından emin ol.</div>
+<div id="err">Yükleniyor...</div>
+<script>
+window.addEventListener("error",function(e){var d=document.getElementById("err");d.className="";d.textContent="Hata: "+e.message;});
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" onerror="var d=document.getElementById('err');d.className='';d.textContent='three.js yüklenemedi. İnternet bağlantısını kontrol et ve sayfayı yenile.'"></script>
+<script>
+if(typeof THREE==="undefined"){
+  var d0=document.getElementById("err");d0.className="";
+  if(!d0.textContent||d0.textContent==="Yükleniyor...")d0.textContent="three.js yüklenemedi. İnternet bağlantısını kontrol et ve sayfayı yenile.";
+}else{
+(function(){
+  var NAME="Zeynep";
+  var LANG=[
+  ["Seni seviyorum"],["I love you"],["Te quiero"],["Je t'aime"],["Ich liebe dich"],["Ti amo"],["Eu te amo"],["Ik hou van je"],
+  ["Jag älskar dig"],["Jeg elsker deg"],["Jeg elsker dig"],["Minä rakastan sinua"],["Ég elska þig"],["Kocham cię"],["Miluji tě"],
+  ["Ľúbim ťa"],["Szeretlek"],["Te iubesc"],["Обичам те"],["Волим те"],["Volim te"],["Ljubim te"],["Те сакам"],["Я люблю тебя"],
+  ["Я тебе кохаю"],["Я цябе кахаю"],["Σ' αγαπώ"],["Të dua"],["Aš tave myliu"],["Es tevi mīlu"],["Ma armastan sind"],["Inħobbok"],
+  ["Tá grá agam duit"],["Rwy'n dy garu di"],["Tha gaol agam ort"],["Maite zaitut"],["T'estimo"],["Quérote"],
+  ["Mi amas vin"],["أحبك","زينب"],["دوستت دارم","زینب"],["مجھے تم سے محبت ہے","زینب"],["אני אוהב אותך"],["मैं तुमसे प्यार करता हूँ"],
+  ["আমি তোমাকে ভালোবাসি"],["நான் உன்னை காதலிக்கிறேன்"],["నేను నిన్ను ప్రేమిస్తున్నాను"],["ನಾನು ನಿನ್ನನ್ನು ಪ್ರೀತಿಸುತ್ತೇನೆ"],
+  ["ഞാൻ നിന്നെ സ്നേഹിക്കുന്നു"],["मी तुझ्यावर प्रेम करतो"],["હું તને પ્રેમ કરું છું"],["ਮੈਂ ਤੈਨੂੰ ਪਿਆਰ ਕਰਦਾ ਹਾਂ"],["म तिमीलाई माया गर्छु"],
+  ["මම ඔබට ආදරෙයි"],["ฉันรักเธอ"],["Anh yêu em"],["Aku cinta kamu"],["Saya cintakan awak"],["Mahal kita"],["愛してる"],["사랑해"],["我爱你"],
+  ["我愛你"],["Би чамд хайртай"],["ខ្ញុំស្រលាញ់អ្នក"],["ຂ້ອຍຮັກເຈົ້າ"],["ငါမင်းကိုချစ်တယ်"],["მიყვარხარ"],["Ես քեզ սիրում եմ"],
+  ["Mən səni sevirəm"],["Мен сені сүйемін"],["Seni sevaman"],["Мен сени сүйөм"],["Men seni söýýärin"],["Мин сине яратам"],["Nakupenda"],
+  ["Ngiyakuthanda"],["Ndiyakuthanda"],["Ek is lief vir jou"],["እወድሻለሁ"],["Mo nifẹ rẹ"],["Ahụrụ m gị n'anya"],["Ina son ki"],["Waan ku jeclahay"],
+  ["Aloha au iā ʻoe"],["Aroha ahau ki a koe"],["ʻUa ou alofa ia te oe"],["ʻOku ou ʻofa ʻia koe"],["Mwen renmen ou"],["איך ליב דיר"],["Ez te hez dikim"],
+  ["Ech hunn dech gär"],["Ik hâld fan dy"],["Da garout a ran"],["Ti tengu caru"],["T'aimi"],["Ah luve ye"],["Tiako ianao"],["Munaykim"],
+  ["Rohayhu"],["Gihigugma tika"],["Aku tresna marang kowe"],["Abdi bogoh ka anjeun"],["Te amo"],["Ez te hez dikim"]
+  ];
+  var CELLW=512,CELLH=64,COLS=4,ROWS=32,ATLAS=2048;
+  var msg=document.getElementById("msg"),cvEl=document.getElementById("gl");
+  var renderer;
+  try{renderer=new THREE.WebGLRenderer({canvas:cvEl,antialias:true});}catch(e){msg.style.display="flex";return;}
+  renderer.setClearColor(0x05060a,1);
+  var scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(45,1,0.05,60);
+
+  /* ---- yazı atlası ---- */
+  var ac=document.createElement("canvas");ac.width=ac.height=ATLAS;
+  var actx=ac.getContext("2d");
+  actx.textBaseline="middle";actx.textAlign="center";actx.fillStyle="#fff";
+  var NCELL=COLS*ROWS;
+  for(var i=0;i<NCELL;i++){
+    var L=LANG[i%LANG.length];
+    var txt=L[0]+" "+(L[1]||NAME);
+    var cx=(i%COLS)*CELLW+CELLW/2,cy=Math.floor(i/COLS)*CELLH+CELLH/2;
+    var px=40;actx.font="600 "+px+"px -apple-system,'Helvetica Neue',Arial,sans-serif";
+    var w=actx.measureText(txt).width;
+    if(w>CELLW-24){px=Math.floor(px*(CELLW-24)/w);actx.font="600 "+px+"px -apple-system,'Helvetica Neue',Arial,sans-serif";}
+    actx.fillText(txt,cx,cy);
+  }
+  var atlas=new THREE.CanvasTexture(ac);
+  atlas.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
+  atlas.generateMipmaps=true;atlas.minFilter=THREE.LinearMipmapLinearFilter;
+
+  /* ---- gül geometrisi: her yazı bir örnek (instance) ---- */
+  var P=30, PER=340, STEM=1400;
+  var N=P*PER+STEM;
+  var kind=new Uint8Array(N),ip=new Float32Array(N),iu=new Float32Array(N),iv=new Float32Array(N);
+  var cellAttr=new Float32Array(N*2),colAttr=new Float32Array(N*3);
+  var n=0;
+  function rnd(a,b){return a+Math.random()*(b-a);}
+  for(var p=0;p<P;p++){
+    var f=p/(P-1);
+    for(var k=0;k<PER;k++){
+      kind[n]=0;ip[n]=p;iu[n]=rnd(0.03,1);iv[n]=rnd(-1,1);
+      var e=Math.pow(Math.abs(iv[n]),3)*0.28, j=rnd(-0.06,0.06), br=rnd(0.82,1.1);
+      colAttr[n*3]  =Math.min(1,(0.62+0.38*f+e+j)*br);
+      colAttr[n*3+1]=Math.min(1,(0.06+0.44*f+e*0.8+j)*br);
+      colAttr[n*3+2]=Math.min(1,(0.2+0.46*f+e*0.7+j)*br);
+      n++;
+    }
+  }
+  for(var s=0;s<STEM;s++){
+    kind[n]=1;iu[n]=Math.random();iv[n]=Math.random()*Math.PI*2;ip[n]=0;
+    var g=rnd(.75,1.05);
+    colAttr[n*3]=0.12*g;colAttr[n*3+1]=0.85*g;colAttr[n*3+2]=0.58*g;n++;
+  }
+  for(var q=0;q<N;q++){
+    var c=Math.floor(Math.random()*NCELL);
+    cellAttr[q*2]=c%COLS;cellAttr[q*2+1]=ROWS-1-Math.floor(c/COLS);
+  }
+  var geo=new THREE.PlaneBufferGeometry(1,1);
+  var igeo=new THREE.InstancedBufferGeometry();
+  igeo.index=geo.index;igeo.attributes.position=geo.attributes.position;igeo.attributes.uv=geo.attributes.uv;igeo.attributes.normal=geo.attributes.normal;
+  igeo.setAttribute("aCell",new THREE.InstancedBufferAttribute(cellAttr,2));
+  igeo.setAttribute("aColor",new THREE.InstancedBufferAttribute(colAttr,3));
+  var mat=new THREE.ShaderMaterial({
+    side:THREE.DoubleSide,
+    uniforms:{uMap:{value:atlas},uCell:{value:new THREE.Vector2(1/COLS,1/ROWS)}},
+    vertexShader:
+      "attribute vec2 aCell;attribute vec3 aColor;uniform vec2 uCell;varying vec2 vLocal;varying vec2 vCell;varying vec3 vColor;"+
+      "void main(){vLocal=uv;vCell=aCell;mat4 mv=modelViewMatrix*instanceMatrix;"+
+      "vec3 nn=normalize(mat3(mv)*vec3(0.,0.,1.));float b=0.45+0.55*abs(nn.z);vColor=aColor*b;"+
+      "gl_Position=projectionMatrix*mv*vec4(position,1.);}",
+    fragmentShader:
+      "uniform sampler2D uMap;uniform vec2 uCell;varying vec2 vLocal;varying vec2 vCell;varying vec3 vColor;"+
+      "void main(){vec2 l=vLocal;if(!gl_FrontFacing)l.x=1.-l.x;"+
+      "float a=texture2D(uMap,(vCell+l)*uCell).a;"+
+      "float t=smoothstep(.22,.6,a);gl_FragColor=vec4(vColor*1.3*mix(.3,1.,t),1.);}"
+  });
+  var mesh=new THREE.InstancedMesh(igeo,mat,N);
+  mesh.frustumCulled=false;
+  var root=new THREE.Group();root.add(mesh);scene.add(root);
+
+  /* ---- yaprak yüzeyi ---- */
+  var GA=2.399963;
+  function smooth(x){x=Math.max(0,Math.min(1,x));return x*x*(3-2*x);}
+  function petalPt(out,p,u,v,b){
+    var f=p/(P-1);
+    var open=0.12+0.88*f;
+    var bf=smooth(b*1.55-(1-f)*0.55);
+    var oe=0.07+(open-0.07)*bf;
+    var Lp=0.7+0.4*f, rb=0.06+0.4*f;
+    var cc=0.08+0.5*f;
+    var gm=oe*(0.3+0.62*u)+(1-bf)*cc*(1.1-1.9*u);
+    var rho=Math.max(0.015,rb+Lp*u*Math.sin(gm)+0.12*oe*u*u*u);
+    var y=0.06-0.06*f+Lp*u*Math.cos(gm)-0.12*oe*u*u;
+    var shape=0.42+0.58*Math.pow(Math.sin(Math.PI*(0.08+0.84*u)),0.7);
+    var th=p*GA-v*0.88*shape;
+    out.set(rho*Math.cos(th),y,rho*Math.sin(th));
+  }
+  var A=new THREE.Vector3(),Bv=new THREE.Vector3(),Cv=new THREE.Vector3(),X=new THREE.Vector3(),Y=new THREE.Vector3(),Z=new THREE.Vector3();
+  var M=new THREE.Matrix4(),Q=new THREE.Quaternion(),S=new THREE.Vector3(),dummy=new THREE.Matrix4();
+  function writeAll(b){
+    var e=0.01;
+    for(var i=0;i<N;i++){
+      if(kind[i]===0){
+        var u=iu[i],v=iv[i],p=ip[i];
+        petalPt(A,p,u,v,b);
+        petalPt(Bv,p,Math.min(1.02,u+e),v,b);petalPt(Cv,p,u,v+e,b);
+        Y.subVectors(Bv,A);X.subVectors(Cv,A);
+        if(Y.lengthSq()<1e-12)Y.set(0,1,0);
+        X.normalize();Y.normalize();Z.crossVectors(X,Y).normalize();Y.crossVectors(Z,X).normalize();
+        var sw=0.34, sh=0.0425;
+      }else{
+        var t=iu[i],ph=iv[i];
+        var cy=0.0-2.7*t,cxo=0.16*Math.sin(Math.PI*t*0.9),r=0.075-0.02*t;
+        A.set(cxo+r*Math.cos(ph),cy,r*Math.sin(ph));
+        X.set(Math.sin(ph),0,-Math.cos(ph));Y.set(0,1,0);Z.set(Math.cos(ph),0,Math.sin(ph));
+        sw=0.2;sh=0.025;
+      }
+      M.makeBasis(X,Y,Z);Q.setFromRotationMatrix(M);S.set(sw,sh,1);
+      dummy.compose(A,Q,S);mesh.setMatrixAt(i,dummy);
+    }
+    mesh.instanceMatrix.needsUpdate=true;
+  }
+
+  /* ---- kamera ve etkileşim ---- */
+  var yaw=0.6,pitch=0.3,dist=9,tgtY=-0.5,t=0,auto=true,resumeAt=0,doneBloom=false;
+  var BLOOM=10;
+  function resize(){
+    var w=window.innerWidth,h=window.innerHeight,dpr=Math.min(window.devicePixelRatio||1,2);
+    renderer.setPixelRatio(dpr);renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();
+  }
+  window.addEventListener("resize",resize);resize();
+  function dFar(){var a=camera.aspect;return Math.max(4.8,3.3/(0.83*Math.min(a,1.4)))*1.05;}
+  var ptrs={},pinch=0;
+  function touched(){auto=false;resumeAt=performance.now()+7000;}
+  cvEl.addEventListener("pointerdown",function(e){cvEl.setPointerCapture(e.pointerId);ptrs[e.pointerId]={x:e.clientX,y:e.clientY};pinch=0;touched();});
+  cvEl.addEventListener("pointermove",function(e){
+    var pr=ptrs[e.pointerId];if(!pr)return;
+    var ids=Object.keys(ptrs);
+    if(ids.length===1){yaw-=(e.clientX-pr.x)*0.006;pitch+=(e.clientY-pr.y)*0.004;pitch=Math.max(-0.3,Math.min(1.45,pitch));}
+    pr.x=e.clientX;pr.y=e.clientY;
+    if(ids.length>=2){
+      var a=ptrs[ids[0]],c=ptrs[ids[1]],d=Math.hypot(a.x-c.x,a.y-c.y);
+      if(pinch>0){dist=Math.max(1.3,Math.min(14,dist*pinch/d));}
+      pinch=d;
+    }
+    touched();
+  });
+  function up(e){delete ptrs[e.pointerId];pinch=0;}
+  cvEl.addEventListener("pointerup",up);cvEl.addEventListener("pointercancel",up);
+  cvEl.addEventListener("wheel",function(e){e.preventDefault();dist=Math.max(1.3,Math.min(14,dist*(1+e.deltaY*0.001)));touched();},{passive:false});
+
+  /* ---- sayaçlar ve dönen yazı ---- */
+  var cntEl=document.getElementById("cnt"),langEl=document.getElementById("langs"),phraseEl=document.getElementById("phrase");
+  var NLANG=LANG.length;
+  function fmt(x){return Math.floor(x).toLocaleString("tr-TR");}
+  var pi=0;
+  function showPhrase(){
+    phraseEl.style.opacity=0;
+    setTimeout(function(){
+      var L=LANG[(pi*7)%LANG.length];pi++;
+      phraseEl.textContent=L[0]+" "+(L[1]||NAME);
+      phraseEl.style.opacity=1;
+    },500);
+  }
+  setInterval(showPhrase,2800);showPhrase();
+
+  document.getElementById("replay").addEventListener("click",function(){t=0;doneBloom=false;auto=true;dist=dFar()*1.25;});
+
+  /* ---- döngü ---- */
+  var last=performance.now();dist=dFar()*1.25;
+  writeAll(0);
+  function loop(now){
+    var dt=Math.min(0.05,(now-last)/1000);last=now;t+=dt;
+    var b=Math.min(1,t/BLOOM);
+    if(!doneBloom){writeAll(b);if(b>=1)doneBloom=true;}
+    if(!auto&&now>resumeAt)auto=true;
+    if(auto){
+      var far=dFar(),tp,tgt,ty;
+      if(t<BLOOM){tp=0;var k=smooth(t/BLOOM);tgt=far*(1.25-0.25*k);}
+      else{var ph=((t-BLOOM)%34)/34;var pulse=Math.pow(Math.sin(Math.PI*ph),2);tp=pulse;tgt=far-(far-1.9)*pulse;}
+      ty=-0.55+1.3*tp;
+      dist+=(tgt-dist)*Math.min(1,dt*1.4);
+      tgtY+=(ty-tgtY)*Math.min(1,dt*1.4);
+      pitch+=((0.5+0.4*tp)-pitch)*Math.min(1,dt*1.0);
+      yaw+=dt*0.16;
+    }
+    var cp=Math.cos(pitch);
+    camera.position.set(Math.sin(yaw)*cp*dist,tgtY+Math.sin(pitch)*dist,Math.cos(yaw)*cp*dist);
+    camera.lookAt(0,tgtY,0);
+    var shown=Math.max(b,doneBloom?1:0);
+    cntEl.textContent=fmt(shown*N);langEl.textContent=Math.max(1,Math.floor(shown*NLANG));
+    renderer.render(scene,camera);
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+  document.getElementById("err").className="ok";
+})();
+}
+</script>
+</body>
+</html>
